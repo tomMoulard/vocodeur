@@ -92,4 +92,4 @@ To start Vocodeur when you log in, set `start_at_login = true` in the `[app]` se
 | `src/app.rs`    | Menu bar icon and keyboard shortcuts                                |
 | `src/config.rs` | Configuration structure and validation                              |
 
-Before a commit, run `make check`. To see all the targets, run `make`.
+Before a commit, run `make check`. It also reports the test coverage, which needs `brew install cargo-llvm-cov llvm`. To see all the targets, run `make`.

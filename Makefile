@@ -1,4 +1,13 @@
 .DEFAULT_GOAL := help
+
+# Homebrew Rust does not include the LLVM coverage tools, so use those of Homebrew LLVM.
+# With a rustup toolchain, cargo-llvm-cov finds its own tools.
+LLVM_BIN := /opt/homebrew/opt/llvm/bin
+ifneq ($(wildcard $(LLVM_BIN)/llvm-cov),)
+export LLVM_COV ?= $(LLVM_BIN)/llvm-cov
+export LLVM_PROFDATA ?= $(LLVM_BIN)/llvm-profdata
+endif
+
 .PHONY: help build run app open install devices check fmt-check lint test fmt clean
 
 help: ## Show this list
@@ -32,8 +41,9 @@ fmt-check: ## Make sure that the code is formatted
 lint: ## Run clippy, warnings are errors
 	cargo clippy --all-targets -- -D warnings
 
-test: ## Run the tests
-	cargo test
+test: ## Run the tests and report the coverage
+	@command -v cargo-llvm-cov >/dev/null || { echo "Install the coverage tool: brew install cargo-llvm-cov llvm"; exit 1; }
+	cargo llvm-cov
 
 fmt: ## Format the code
 	cargo fmt
