@@ -11,11 +11,10 @@ microphone -> effects + sound effects -> BlackHole 2ch (virtual microphone) -> m
 
 1. Install the virtual microphone: `brew install blackhole-2ch`. The installer asks for your password.
 2. If `BlackHole 2ch` does not appear in the sound settings, restart the Mac.
-3. Build the application: `./scripts/bundle.sh`.
-4. Start it: `open dist/Vocodeur.app`.
-5. When macOS asks, allow the microphone.
+3. Build and start the application: `make open`.
+4. When macOS asks, allow the microphone.
 
-You can also start it from a terminal with `cargo run --release`. In this case, macOS gives the microphone permission to the terminal application.
+You can also start it from a terminal with `make run`. In this case, macOS gives the microphone permission to the terminal application.
 
 ## Use it in Google Meet
 
@@ -29,21 +28,21 @@ Keep your real microphone as the default input in the macOS sound settings. If y
 
 An effect is on while you hold its key. If you hold several keys, the effects chain in the order of the configuration file. To keep an effect on, click it in the menu bar icon.
 
-| Effect | Key | Effect | Key |
-|---|---|---|---|
-| Autotune | ctrl+alt+1 | Ghost | ctrl+alt+6 |
-| Chipmunk | ctrl+alt+2 | Robot | ctrl+alt+7 |
-| Demonic | ctrl+alt+3 | Vocodeur | ctrl+alt+8 |
-| Monster | ctrl+alt+4 | Normalize | ctrl+alt+9 |
-| Alien | ctrl+alt+5 | Reverb | ctrl+alt+0 |
+| Effect   | Key        | Effect    | Key        |
+| :------- | :--------- | :-------- | :--------- |
+| Autotune | ctrl+alt+1 | Ghost     | ctrl+alt+6 |
+| Chipmunk | ctrl+alt+2 | Robot     | ctrl+alt+7 |
+| Demonic  | ctrl+alt+3 | Vocodeur  | ctrl+alt+8 |
+| Monster  | ctrl+alt+4 | Normalize | ctrl+alt+9 |
+| Alien    | ctrl+alt+5 | Reverb    | ctrl+alt+0 |
 
-| Sound effect | Key |
-|---|---|
-| Airhorn | ctrl+alt+shift+1 |
+| Sound effect | Key              |
+| :----------- | :--------------- |
+| Airhorn      | ctrl+alt+shift+1 |
 | Sad trombone | ctrl+alt+shift+2 |
-| Rimshot | ctrl+alt+shift+3 |
-| Crickets | ctrl+alt+shift+4 |
-| Ding | ctrl+alt+shift+5 |
+| Rimshot      | ctrl+alt+shift+3 |
+| Crickets     | ctrl+alt+shift+4 |
+| Ding         | ctrl+alt+shift+5 |
 
 Echo and Telephone have no key. Click them in the menu.
 
@@ -65,22 +64,22 @@ chain = [
 
 ## Commands
 
-| Command | Result |
-|---|---|
-| `vocodeur` | Starts the menu bar application |
-| `vocodeur devices` | Lists the audio devices |
-| `vocodeur check` | Reads the configuration and reports mistakes |
+| Command                                             | Result                                                            |
+| :-------------------------------------------------- | :---------------------------------------------------------------- |
+| `vocodeur`                                          | Starts the menu bar application                                   |
+| `vocodeur devices`                                  | Lists the audio devices                                           |
+| `vocodeur check`                                    | Reads the configuration and reports mistakes                      |
 | `vocodeur render -e robot -e reverb in.wav out.wav` | Applies effects to a file, so you can hear them without a meeting |
 
 ## Code
 
-| File | Content |
-|---|---|
-| `src/dsp/` | The effect blocks. `pitch.rs` holds pitch shift, autotune and robot |
-| `src/engine.rs` | The mixer: active effects, sound effects, monitor |
-| `src/link.rs` | Moves audio between two devices with different clocks |
-| `src/audio.rs` | Devices and streams |
-| `src/app.rs` | Menu bar icon and keyboard shortcuts |
-| `src/config.rs` | Configuration structure and validation |
+| File            | Content                                                             |
+| :-------------- | :------------------------------------------------------------------ |
+| `src/dsp/`      | The effect blocks. `pitch.rs` holds pitch shift, autotune and robot |
+| `src/engine.rs` | The mixer: active effects, sound effects, monitor                   |
+| `src/link.rs`   | Moves audio between two devices with different clocks               |
+| `src/audio.rs`  | Devices and streams                                                 |
+| `src/app.rs`    | Menu bar icon and keyboard shortcuts                                |
+| `src/config.rs` | Configuration structure and validation                              |
 
-Before a commit, run `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`.
+Before a commit, run `make check`. To see all the targets, run `make`.

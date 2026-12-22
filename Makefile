@@ -1,0 +1,38 @@
+.DEFAULT_GOAL := help
+.PHONY: help build run app open devices check fmt-check lint test fmt clean
+
+help: ## Show this list
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+
+build: ## Build the release binary
+	cargo build --release
+
+run: ## Start Vocodeur from this terminal
+	cargo run --release
+
+app: ## Build dist/Vocodeur.app
+	./scripts/bundle.sh
+
+open: app ## Build and start dist/Vocodeur.app
+	open dist/Vocodeur.app
+
+devices: ## List the audio devices
+	cargo run --release --quiet -- devices
+
+check: fmt-check lint test ## Run all checks (format, lint, tests)
+
+fmt-check: ## Make sure that the code is formatted
+	cargo fmt --check
+
+lint: ## Run clippy, warnings are errors
+	cargo clippy --all-targets -- -D warnings
+
+test: ## Run the tests
+	cargo test
+
+fmt: ## Format the code
+	cargo fmt
+
+clean: ## Delete the build results and dist/
+	cargo clean
+	rm -rf dist
