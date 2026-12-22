@@ -5,6 +5,7 @@ mod dsp;
 mod engine;
 mod link;
 mod sounds;
+mod usage;
 
 use clap::{Parser, Subcommand};
 use config::Config;

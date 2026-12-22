@@ -8,6 +8,8 @@ clap = { version = "4.6.10", features = ["derive"] }
 cpal = "0.18.2"
 global-hotkey = "0.11.0"
 hound = "3.5.1"
+objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
 rtrb = "0.4.1"
 serde = { version = "1.0.230", features = ["derive"] }
 symphonia = { version = "0.6.1", features = ["mp3", "aac", "isomp4", "alac"] }

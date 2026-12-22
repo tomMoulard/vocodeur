@@ -24,6 +24,12 @@ You can also start it from a terminal with `make run`. In this case, macOS gives
 
 Keep your real microphone as the default input in the macOS sound settings. If you use speakers, your microphone also records the sound effects, so use headphones.
 
+## When the microphone is on
+
+Vocodeur opens your real microphone only while an application records from the virtual microphone, or while "Hear my voice" is on. At all other times the microphone is closed, and the macOS microphone indicator is off. When the application stops, Vocodeur closes the microphone after about 2 seconds. This needs macOS 14.2 or later. On an older version, the microphone stays open.
+
+Google Meet can keep the microphone open during the complete call, also when you are muted.
+
 ## Keys
 
 An effect is on while you hold its key. If you hold several keys, the effects chain in the order of the configuration file. To keep an effect on, click it in the menu bar icon.
@@ -79,6 +85,7 @@ chain = [
 | `src/engine.rs` | The mixer: active effects, sound effects, monitor                   |
 | `src/link.rs`   | Moves audio between two devices with different clocks               |
 | `src/audio.rs`  | Devices and streams                                                 |
+| `src/usage.rs`  | Finds who records the virtual microphone                            |
 | `src/app.rs`    | Menu bar icon and keyboard shortcuts                                |
 | `src/config.rs` | Configuration structure and validation                              |
 

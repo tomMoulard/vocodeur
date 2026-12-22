@@ -4,6 +4,7 @@ use crate::{
     audio::{self, Running},
     config::{Config, Key},
     engine::Controls,
+    usage,
 };
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
 use std::{
@@ -22,8 +23,12 @@ use tray_icon::{
     menu::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu},
 };
 
-const TICK: Duration = Duration::from_millis(500);
+const TICK: Duration = Duration::from_millis(250);
 const RETRY: Duration = Duration::from_secs(2);
+/// Applications close and open the microphone again when they change a setting.
+const MIC_GRACE: Duration = Duration::from_secs(2);
+/// Time that the output stays open after a sound effect outside a meeting.
+const PREVIEW: Duration = Duration::from_secs(30);
 const SILENT_MIC: Duration = Duration::from_secs(4);
 
 enum UserEvent {
@@ -44,6 +49,16 @@ enum Target {
 struct Switch {
     held: bool,
     latched: bool,
+}
+
+/// Which devices must be open now.
+#[derive(Clone, Copy, PartialEq)]
+enum Need {
+    Nothing,
+    /// The user plays a sound effect and no application listens.
+    Sounds,
+    /// An application records the virtual microphone, or the user listens to their voice.
+    Voice,
 }
 
 pub fn run(path: PathBuf) -> Result<(), String> {
@@ -99,6 +114,10 @@ struct App {
     key_problems: Vec<String>,
     reload_problem: Option<String>,
     audio: Option<Running>,
+    /// What the open devices are for.
+    mode: Need,
+    voice_needed_at: Instant,
+    preview_until: Option<Instant>,
     audio_error: String,
     audio_since: Instant,
     /// Counts the audio starts, to ignore late errors from old streams.
@@ -134,6 +153,9 @@ impl App {
             key_problems: Vec::new(),
             reload_problem: None,
             audio: None,
+            mode: Need::Nothing,
+            voice_needed_at: Instant::now(),
+            preview_until: None,
             audio_error: String::new(),
             audio_since: Instant::now(),
             starts: 0,
@@ -171,7 +193,10 @@ impl App {
             })
             .collect();
         self.register_keys();
-        self.start_audio();
+        self.mode = Need::Nothing;
+        self.preview_until = None;
+        self.audio_error.clear();
+        self.update_audio();
         self.build_menu();
     }
 
@@ -198,6 +223,48 @@ impl App {
         }
     }
 
+    fn need(&self) -> Need {
+        // An old macOS cannot tell who listens, so there the microphone stays open.
+        let recorded = usage::is_recorded(&self.config.audio.output).unwrap_or(true);
+        if recorded || self.controls.monitor_voice.load(Relaxed) {
+            Need::Voice
+        } else if self.preview_until.is_some_and(|t| Instant::now() < t) {
+            Need::Sounds
+        } else {
+            Need::Nothing
+        }
+    }
+
+    /// Opens or closes the devices when the need changes, and tries again after an error.
+    fn update_audio(&mut self) {
+        let mut need = self.need();
+        if need == Need::Voice {
+            self.voice_needed_at = Instant::now();
+        } else if self.mode == Need::Voice && self.voice_needed_at.elapsed() < MIC_GRACE {
+            need = Need::Voice;
+        }
+        let changed = need != self.mode;
+        if !changed && self.audio.is_some() {
+            return;
+        }
+        let retry = self.audio_since.elapsed() > RETRY;
+        self.mode = need;
+        if need != Need::Nothing {
+            if changed || retry {
+                self.start_audio();
+                self.build_menu();
+            }
+        } else if changed || retry {
+            // Drop the streams: this turns off the microphone indicator of macOS.
+            self.audio = None;
+            self.audio_since = Instant::now();
+            self.audio_error = audio::check(&self.config).err().unwrap_or_default();
+            if changed {
+                self.build_menu();
+            }
+        }
+    }
+
     fn start_audio(&mut self) {
         self.audio = None;
         self.starts += 1;
@@ -207,7 +274,12 @@ impl App {
         let failed = move |e: String| {
             let _ = proxy.send_event(UserEvent::AudioFailed(start, e));
         };
-        match audio::start(&self.config, self.controls.clone(), failed) {
+        match audio::start(
+            &self.config,
+            self.controls.clone(),
+            self.mode == Need::Voice,
+            failed,
+        ) {
             Ok(running) => {
                 running.warnings.iter().for_each(|w| eprintln!("{w}"));
                 self.audio = Some(running);
@@ -233,12 +305,7 @@ impl App {
     }
 
     fn tick(&mut self) {
-        if self.audio.is_none() && self.audio_since.elapsed() > RETRY {
-            self.start_audio();
-            if self.audio.is_some() {
-                self.build_menu();
-            }
-        }
+        self.update_audio();
         self.refresh();
     }
 
@@ -257,7 +324,11 @@ impl App {
         }
     }
 
-    fn play(&self, sound: usize) {
+    fn play(&mut self, sound: usize) {
+        if self.mode != Need::Voice {
+            self.preview_until = Some(Instant::now() + PREVIEW);
+            self.update_audio();
+        }
         self.controls.sounds[sound].fetch_add(1, Relaxed);
     }
 
@@ -282,7 +353,10 @@ impl App {
                 "stop" => {
                     self.controls.stops.fetch_add(1, Relaxed);
                 }
-                "monitor_voice" => toggle(&self.controls.monitor_voice),
+                "monitor_voice" => {
+                    toggle(&self.controls.monitor_voice);
+                    self.update_audio();
+                }
                 "monitor_sounds" => toggle(&self.controls.monitor_sounds),
                 "open" => {
                     // -t opens the default text editor, even if no application owns .toml.
@@ -317,7 +391,12 @@ impl App {
 
     fn status(&self) -> String {
         match &self.audio {
-            None => format!("⚠ {}", self.audio_error),
+            None if !self.audio_error.is_empty() => format!("⚠ {}", self.audio_error),
+            None => format!(
+                "Microphone off: no application uses {}",
+                self.config.audio.output
+            ),
+            Some(_) if self.mode == Need::Sounds => "Microphone off: playing a sound".into(),
             Some(_)
                 if !self.controls.mic_alive.load(Relaxed)
                     && self.audio_since.elapsed() > SILENT_MIC =>

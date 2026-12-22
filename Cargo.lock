@@ -2399,6 +2399,8 @@ dependencies = [
  "cpal",
  "global-hotkey",
  "hound",
+ "objc2-core-audio",
+ "objc2-core-foundation",
  "rtrb",
  "serde",
  "symphonia",

@@ -68,21 +68,35 @@ fn stream_config(supported: &SupportedStreamConfig, frames: u32) -> StreamConfig
     config
 }
 
-/// Starts all streams. `failed` runs when a device stops, for example when it is unplugged.
-pub fn start(
-    config: &Config,
-    controls: Arc<Controls>,
-    failed: impl Fn(String) + Clone + Send + 'static,
-) -> Result<Running, String> {
-    let frames = config.audio.buffer_frames;
+/// Finds the microphone and the output, without opening them.
+fn find_devices(config: &Config) -> Result<(Device, Device), String> {
     let input = find(&config.audio.input, true)?;
     let output = find(&config.audio.output, false)?;
-    let (input_name, output_name) = (name(&input), name(&output));
-    if input_name == output_name {
+    let input_name = name(&input);
+    if input_name == name(&output) {
         return Err(format!(
             "\"{input_name}\" is both the microphone and the output: set audio.input to your real microphone"
         ));
     }
+    Ok((input, output))
+}
+
+/// Reports if `start` would find its devices.
+pub fn check(config: &Config) -> Result<(), String> {
+    find_devices(config).map(|_| ())
+}
+
+/// Starts all streams. Without `with_mic`, only the sound effects play and the microphone
+/// stays closed. `failed` runs when a device stops, for example when it is unplugged.
+pub fn start(
+    config: &Config,
+    controls: Arc<Controls>,
+    with_mic: bool,
+    failed: impl Fn(String) + Clone + Send + 'static,
+) -> Result<Running, String> {
+    let frames = config.audio.buffer_frames;
+    let (input, output) = find_devices(config)?;
+    let (input_name, output_name) = (name(&input), name(&output));
 
     let input_supported = input
         .default_input_config()
@@ -122,26 +136,28 @@ pub fn start(
     let input_rate = input_config.sample_rate as f32;
     let (mut mic_sender, mut mic) = link(input_rate, rate, frames as usize);
     let channels = input_config.channels as usize;
-    streams.push(
-        input
-            .build_input_stream(
-                input_config,
-                move |data: &[f32], _: &_| {
-                    let mut alive = false;
-                    for frame in data.chunks_exact(channels) {
-                        let sample = frame.iter().sum::<f32>() / channels as f32;
-                        alive |= sample != 0.0;
-                        mic_sender.push(sample);
-                    }
-                    if alive {
-                        controls.mic_alive.store(true, Relaxed);
-                    }
-                },
-                on_error(input_name.clone()),
-                None,
-            )
-            .map_err(|e| format!("{input_name}: {e}"))?,
-    );
+    if with_mic {
+        streams.push(
+            input
+                .build_input_stream(
+                    input_config,
+                    move |data: &[f32], _: &_| {
+                        let mut alive = false;
+                        for frame in data.chunks_exact(channels) {
+                            let sample = frame.iter().sum::<f32>() / channels as f32;
+                            alive |= sample != 0.0;
+                            mic_sender.push(sample);
+                        }
+                        if alive {
+                            controls.mic_alive.store(true, Relaxed);
+                        }
+                    },
+                    on_error(input_name.clone()),
+                    None,
+                )
+                .map_err(|e| format!("{input_name}: {e}"))?,
+        );
+    }
 
     let channels = output_config.channels as usize;
     let mut voice = [0.0f32; MAX_BLOCK];
