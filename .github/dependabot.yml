@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # One pull request per week with all small updates. A major version gets its own,
+  # because it can need changes in the code.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
