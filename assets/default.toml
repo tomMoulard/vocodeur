@@ -1,0 +1,178 @@
+# Vocodeur configuration.
+# After a change, select "Reload configuration" in the menu bar icon.
+
+[audio]
+# "default" is the system microphone. "vocodeur devices" lists the names.
+input = "default"
+# The virtual microphone. Select the same name as the microphone in the meeting.
+output = "BlackHole 2ch"
+# Smaller values give less delay but need more CPU. Range: 32 to 4096.
+buffer_frames = 256
+
+# What you hear yourself. The menu bar icon can change "voice" and "sounds" live.
+[monitor]
+device = "default"
+# Your transformed voice. Use headphones, otherwise you create feedback.
+voice = false
+# The sound effects.
+sounds = true
+volume = 0.5
+
+# EFFECTS
+#
+# An effect is on while you hold its key. If you hold several keys, the effects chain in
+# the order of this file. A click in the menu keeps an effect on.
+#
+# Fields: name, key (optional), start_on (optional, true = on at startup), chain.
+#
+# A key is modifiers (ctrl, alt, shift, cmd) and one key, for example "ctrl+alt+R" or "F13".
+# Letters follow the US keyboard positions: on an AZERTY keyboard, write "Q" for the A key.
+#
+# Blocks for a chain, with their default values:
+#   pitch       semitones = 0, formant = 0 (size of the throat, in semitones),
+#               layers = [] (more voices at the same time, in semitones)
+#   autotune    key = "C", scale = "chromatic" | "major" | "minor" | "pentatonic",
+#               strength = 1, speed_ms = 10 (0 = hard, 100 = natural)
+#   robot       hz = 100, formant = 0
+#   vocoder     notes = ["A2", "E3", "A3", "C#4"], bands = 20, noise = 0.1
+#               (notes = [] gives a whisper)
+#   ring_mod    hz = 60, mix = 1
+#   tremolo     hz = 6, depth = 0.7
+#   chorus      delay_ms = 18, depth_ms = 4, hz = 0.8, feedback = 0, mix = 0.5
+#   echo        delay_ms = 280, feedback = 0.4, mix = 0.5
+#   reverb      size = 0.6, damp = 0.4, mix = 0.35
+#   distortion  drive_db = 18, mix = 1
+#   normalize   target_db = -18, max_gain_db = 24, gate_db = -50, speed_ms = 200
+#   gain        db = 0
+#   highpass    hz = 1000
+#   lowpass     hz = 1000
+
+[[effect]]
+name = "Normalize"
+key = "ctrl+alt+9"
+chain = [{ type = "normalize" }]
+
+[[effect]]
+name = "Autotune"
+key = "ctrl+alt+1"
+chain = [{ type = "autotune", key = "C", scale = "major", speed_ms = 5 }]
+
+[[effect]]
+name = "Chipmunk"
+key = "ctrl+alt+2"
+chain = [{ type = "pitch", semitones = 9, formant = 6 }]
+
+[[effect]]
+name = "Demonic"
+key = "ctrl+alt+3"
+chain = [
+  { type = "pitch", semitones = -6, formant = -4, layers = [-12, -5.6] },
+  { type = "distortion", drive_db = 14, mix = 0.5 },
+  { type = "reverb", size = 0.7, mix = 0.25 },
+  { type = "gain", db = 3 },
+]
+
+[[effect]]
+name = "Monster"
+key = "ctrl+alt+4"
+chain = [
+  { type = "pitch", semitones = -9, formant = -7 },
+  { type = "tremolo", hz = 28, depth = 0.6 },
+  { type = "distortion", drive_db = 20, mix = 0.6 },
+  { type = "lowpass", hz = 4500 },
+  { type = "gain", db = 3 },
+]
+
+[[effect]]
+name = "Alien"
+key = "ctrl+alt+5"
+chain = [
+  { type = "pitch", semitones = 4, formant = 5 },
+  { type = "ring_mod", hz = 75, mix = 0.6 },
+  { type = "chorus", delay_ms = 3, depth_ms = 2, hz = 0.6, feedback = 0.6, mix = 0.5 },
+  { type = "gain", db = 5 },
+]
+
+[[effect]]
+name = "Ghost"
+key = "ctrl+alt+6"
+chain = [
+  { type = "vocoder", notes = [], bands = 28 },
+  { type = "highpass", hz = 250 },
+  { type = "chorus", depth_ms = 6, hz = 0.4 },
+  { type = "reverb", size = 0.95, damp = 0.2, mix = 0.5 },
+  { type = "gain", db = 8 },
+]
+
+[[effect]]
+name = "Robot"
+key = "ctrl+alt+7"
+chain = [
+  { type = "robot", hz = 95 },
+  { type = "chorus", delay_ms = 6, depth_ms = 0, feedback = 0.5, mix = 0.4 },
+  { type = "gain", db = 4 },
+]
+
+[[effect]]
+name = "Vocodeur"
+key = "ctrl+alt+8"
+chain = [{ type = "vocoder", notes = ["A2", "E3", "A3", "C#4"], noise = 0.12 }]
+
+[[effect]]
+name = "Reverb"
+key = "ctrl+alt+0"
+chain = [{ type = "reverb", size = 0.8, mix = 0.4 }]
+
+# These two have no key: click them in the menu, or add a key.
+[[effect]]
+name = "Echo"
+chain = [{ type = "echo" }]
+
+[[effect]]
+name = "Telephone"
+chain = [
+  { type = "highpass", hz = 400 },
+  { type = "lowpass", hz = 3000 },
+  { type = "distortion", drive_db = 12, mix = 0.5 },
+  { type = "gain", db = 7 },
+]
+
+# SOUND EFFECTS
+#
+# One press plays the sound. A second press starts it again.
+#
+# Fields: name, key (optional), volume (optional, 0 to 4), and one of these two:
+#   file     a WAV, MP3, M4A, FLAC or OGG file. A relative path starts at this directory.
+#   builtin  airhorn, sad_trombone, rimshot, crickets, ding
+#
+# Example with your own file:
+#   [[sound]]
+#   name = "Applause"
+#   key = "ctrl+alt+shift+6"
+#   file = "sounds/applause.mp3"
+
+[[sound]]
+name = "Airhorn"
+key = "ctrl+alt+shift+1"
+builtin = "airhorn"
+volume = 0.7
+
+[[sound]]
+name = "Sad trombone"
+key = "ctrl+alt+shift+2"
+builtin = "sad_trombone"
+
+[[sound]]
+name = "Rimshot"
+key = "ctrl+alt+shift+3"
+builtin = "rimshot"
+
+[[sound]]
+name = "Crickets"
+key = "ctrl+alt+shift+4"
+builtin = "crickets"
+
+[[sound]]
+name = "Ding"
+key = "ctrl+alt+shift+5"
+builtin = "ding"

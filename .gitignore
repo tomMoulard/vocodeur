@@ -1,0 +1,4 @@
+target
+.worktrees
+dist
+.DS_Store
