@@ -2,6 +2,7 @@
 name = "vocodeur"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 description = "Live voice changer for meetings on macOS, with a virtual microphone and a menu bar icon"
 repository = "https://github.com/tomMoulard/vocodeur"
 publish = false
