@@ -14,12 +14,19 @@ pub const DEFAULT: &str = include_str!("../assets/default.toml");
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    pub app: App,
     pub audio: Audio,
     pub monitor: Monitor,
     #[serde(rename = "effect")]
     pub effects: Vec<Effect>,
     #[serde(rename = "sound")]
     pub sounds: Vec<Sound>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct App {
+    pub start_at_login: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

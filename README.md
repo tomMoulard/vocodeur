@@ -11,7 +11,7 @@ microphone -> effects + sound effects -> BlackHole 2ch (virtual microphone) -> m
 
 1. Install the virtual microphone: `brew install blackhole-2ch`. The installer asks for your password.
 2. If `BlackHole 2ch` does not appear in the sound settings, restart the Mac.
-3. Build and start the application: `make open`.
+3. Build, install and start the application: `make install`. It goes to `/Applications`.
 4. When macOS asks, allow the microphone.
 
 You can also start it from a terminal with `make run`. In this case, macOS gives the microphone permission to the terminal application.
@@ -68,6 +68,8 @@ chain = [
 ]
 ```
 
+To start Vocodeur when you log in, set `start_at_login = true` in the `[app]` section, then reload the configuration.
+
 ## Commands
 
 | Command                                             | Result                                                            |
@@ -86,6 +88,7 @@ chain = [
 | `src/link.rs`   | Moves audio between two devices with different clocks               |
 | `src/audio.rs`  | Devices and streams                                                 |
 | `src/usage.rs`  | Finds who records the virtual microphone                            |
+| `src/login.rs`  | Start at login                                                      |
 | `src/app.rs`    | Menu bar icon and keyboard shortcuts                                |
 | `src/config.rs` | Configuration structure and validation                              |
 

@@ -4,7 +4,7 @@ use crate::{
     audio::{self, Running},
     config::{Config, Key},
     engine::Controls,
-    usage,
+    login, usage,
 };
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
 use std::{
@@ -112,6 +112,7 @@ struct App {
     hotkeys: GlobalHotKeyManager,
     registered: Vec<(HotKey, Target)>,
     key_problems: Vec<String>,
+    login_problem: Option<String>,
     reload_problem: Option<String>,
     audio: Option<Running>,
     /// What the open devices are for.
@@ -151,6 +152,7 @@ impl App {
             hotkeys,
             registered: Vec::new(),
             key_problems: Vec::new(),
+            login_problem: None,
             reload_problem: None,
             audio: None,
             mode: Need::Nothing,
@@ -193,6 +195,10 @@ impl App {
             })
             .collect();
         self.register_keys();
+        self.login_problem = login::apply(self.config.app.start_at_login).err();
+        if let Some(e) = &self.login_problem {
+            eprintln!("{e}");
+        }
         self.mode = Need::Nothing;
         self.preview_until = None;
         self.audio_error.clear();
@@ -468,6 +474,7 @@ impl App {
         for problem in self
             .reload_problem
             .iter()
+            .chain(&self.login_problem)
             .chain(&self.key_problems)
             .chain(audio_warnings)
         {

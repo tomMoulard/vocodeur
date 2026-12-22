@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build run app open devices check fmt-check lint test fmt clean
+.PHONY: help build run app open install devices check fmt-check lint test fmt clean
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -15,6 +15,11 @@ app: ## Build dist/Vocodeur.app
 
 open: app ## Build and start dist/Vocodeur.app
 	open dist/Vocodeur.app
+
+install: app ## Install in /Applications and start (stops a running Vocodeur)
+	pkill -x vocodeur || true
+	ditto dist/Vocodeur.app /Applications/Vocodeur.app
+	open /Applications/Vocodeur.app
 
 devices: ## List the audio devices
 	cargo run --release --quiet -- devices

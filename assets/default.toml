@@ -1,6 +1,10 @@
 # Vocodeur configuration.
 # After a change, select "Reload configuration" in the menu bar icon.
 
+[app]
+# Start Vocodeur when you log in to the Mac. This works for Vocodeur.app only (make install).
+start_at_login = false
+
 [audio]
 # "default" is the system microphone. "vocodeur devices" lists the names.
 input = "default"

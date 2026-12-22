@@ -4,6 +4,7 @@ mod config;
 mod dsp;
 mod engine;
 mod link;
+mod login;
 mod sounds;
 mod usage;
 
