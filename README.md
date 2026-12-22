@@ -1,5 +1,7 @@
 # Vocodeur
 
+[![Check](https://github.com/tomMoulard/vocodeur/actions/workflows/check.yml/badge.svg)](https://github.com/tomMoulard/vocodeur/actions/workflows/check.yml)
+
 Vocodeur changes your voice live during a meeting on macOS. It reads your microphone, applies effects, and sends the result to a virtual microphone that you select in Google Meet.
 
 ```

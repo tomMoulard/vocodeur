@@ -3,7 +3,7 @@
 # Homebrew Rust does not include the LLVM coverage tools, so use those of Homebrew LLVM.
 # With a rustup toolchain, cargo-llvm-cov finds its own tools.
 LLVM_BIN := /opt/homebrew/opt/llvm/bin
-ifneq ($(wildcard $(LLVM_BIN)/llvm-cov),)
+ifneq ($(findstring /homebrew/,$(shell rustc --print sysroot)),)
 export LLVM_COV ?= $(LLVM_BIN)/llvm-cov
 export LLVM_PROFDATA ?= $(LLVM_BIN)/llvm-profdata
 endif
