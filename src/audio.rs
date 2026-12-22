@@ -6,7 +6,7 @@ use crate::{
     link::link,
 };
 use cpal::{
-    BufferSize, Device, ErrorKind, Stream, StreamConfig, SupportedBufferSize,
+    BufferSize, Device, ErrorKind, Host, Stream, StreamConfig, SupportedBufferSize,
     SupportedStreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
@@ -21,6 +21,19 @@ pub struct Running {
     pub warnings: Vec<String>,
 }
 
+#[cfg(test)]
+impl Running {
+    /// Audio without streams, for tests of the code that starts and stops it.
+    pub fn without_streams(warnings: Vec<String>) -> Self {
+        Self {
+            _streams: Vec::new(),
+            input: "Mic".into(),
+            output: "Virtual".into(),
+            warnings,
+        }
+    }
+}
+
 fn name(device: &Device) -> String {
     match device.description() {
         Ok(description) => description.name().to_string(),
@@ -28,8 +41,7 @@ fn name(device: &Device) -> String {
     }
 }
 
-fn find(wanted: &str, input: bool) -> Result<Device, String> {
-    let host = cpal::default_host();
+fn find(host: &Host, wanted: &str, input: bool) -> Result<Device, String> {
     let kind = if input { "microphone" } else { "output" };
     if wanted == "default" {
         return if input {
@@ -69,9 +81,9 @@ fn stream_config(supported: &SupportedStreamConfig, frames: u32) -> StreamConfig
 }
 
 /// Finds the microphone and the output, without opening them.
-fn find_devices(config: &Config) -> Result<(Device, Device), String> {
-    let input = find(&config.audio.input, true)?;
-    let output = find(&config.audio.output, false)?;
+fn find_devices(host: &Host, config: &Config) -> Result<(Device, Device), String> {
+    let input = find(host, &config.audio.input, true)?;
+    let output = find(host, &config.audio.output, false)?;
     let input_name = name(&input);
     if input_name == name(&output) {
         return Err(format!(
@@ -82,20 +94,21 @@ fn find_devices(config: &Config) -> Result<(Device, Device), String> {
 }
 
 /// Reports if `start` would find its devices.
-pub fn check(config: &Config) -> Result<(), String> {
-    find_devices(config).map(|_| ())
+pub fn check(host: &Host, config: &Config) -> Result<(), String> {
+    find_devices(host, config).map(|_| ())
 }
 
 /// Starts all streams. Without `with_mic`, only the sound effects play and the microphone
 /// stays closed. `failed` runs when a device stops, for example when it is unplugged.
 pub fn start(
+    host: &Host,
     config: &Config,
     controls: Arc<Controls>,
     with_mic: bool,
     failed: impl Fn(String) + Clone + Send + 'static,
 ) -> Result<Running, String> {
     let frames = config.audio.buffer_frames;
-    let (input, output) = find_devices(config)?;
+    let (input, output) = find_devices(host, config)?;
     let (input_name, output_name) = (name(&input), name(&output));
 
     let input_supported = input
@@ -125,7 +138,7 @@ pub fn start(
 
     // The monitor is optional: without it, the meeting still hears everything.
     let mut monitor_sender = None;
-    match start_monitor(config, rate, on_error("Monitor".into())) {
+    match start_monitor(host, config, rate, on_error("Monitor".into())) {
         Ok((stream, sender)) => {
             streams.push(stream);
             monitor_sender = Some(sender);
@@ -199,11 +212,12 @@ pub fn start(
 }
 
 fn start_monitor(
+    host: &Host,
     config: &Config,
     engine_rate: f32,
     on_error: impl FnMut(cpal::Error) + Send + 'static,
 ) -> Result<(Stream, crate::link::Sender), String> {
-    let device = find(&config.monitor.device, false)?;
+    let device = find(host, &config.monitor.device, false)?;
     let supported = device.default_output_config().map_err(|e| e.to_string())?;
     let frames = config.audio.buffer_frames;
     let stream_config = stream_config(&supported, frames);
@@ -231,8 +245,7 @@ fn start_monitor(
 }
 
 /// Text list of all devices, for the `devices` command.
-pub fn list() -> Result<String, String> {
-    let host = cpal::default_host();
+pub fn list(host: &Host) -> Result<String, String> {
     let default_input = host.default_input_device().map(|d| name(&d));
     let default_output = host.default_output_device().map(|d| name(&d));
     let mut lines = Vec::new();
@@ -255,3 +268,6 @@ pub fn list() -> Result<String, String> {
     lines.sort();
     Ok(lines.join("\n"))
 }
+
+#[cfg(test)]
+mod tests;

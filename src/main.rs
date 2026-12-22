@@ -1,6 +1,7 @@
 mod app;
 mod audio;
 mod config;
+mod controller;
 mod dsp;
 mod engine;
 mod link;
@@ -68,7 +69,7 @@ fn run(cli: Cli) -> Result<(), String> {
     match cli.command.unwrap_or(Command::Run) {
         Command::Run => app::run(path),
         Command::Devices => {
-            println!("{}", audio::list()?);
+            println!("{}", audio::list(&cpal::default_host())?);
             Ok(())
         }
         Command::Check => {

@@ -11,27 +11,45 @@ use std::{
     ptr::{NonNull, null},
 };
 
+/// A process that uses audio.
+struct Process {
+    pid: Option<i32>,
+    records: bool,
+    /// All devices of the process that have an input.
+    devices: Vec<String>,
+}
+
 /// Returns `None` if macOS does not have the process list (before version 14.2).
-pub fn is_recorded(device_name: &str) -> Option<bool> {
-    let processes = list(
+pub fn is_recorded(device: &str) -> Option<bool> {
+    let ids = list(
         kAudioObjectSystemObject as AudioObjectID,
         kAudioHardwarePropertyProcessObjectList,
         kAudioObjectPropertyScopeGlobal,
     )?;
-    let own_pid = std::process::id() as i32;
-    Some(processes.into_iter().any(|process| {
-        // A process can end between two calls. Its properties then fail, which means "no".
-        read::<u32>(process, kAudioProcessPropertyIsRunningInput) == Some(1)
-            && read::<i32>(process, kAudioProcessPropertyPID) != Some(own_pid)
-            && list(
-                process,
-                kAudioProcessPropertyDevices,
-                kAudioObjectPropertyScopeInput,
-            )
-            .unwrap_or_default()
-            .into_iter()
-            .any(|device| name(device).is_some_and(|n| n.eq_ignore_ascii_case(device_name)))
-    }))
+    Some(other_records(
+        ids.into_iter().map(process),
+        std::process::id() as i32,
+        device,
+    ))
+}
+
+fn other_records(mut processes: impl Iterator<Item = Process>, own_pid: i32, device: &str) -> bool {
+    processes.any(|p| {
+        p.records
+            && p.pid != Some(own_pid)
+            && p.devices.iter().any(|d| d.eq_ignore_ascii_case(device))
+    })
+}
+
+/// A process can end between two calls. Its properties then fail, and it does not record.
+fn process(id: AudioObjectID) -> Process {
+    let scope = kAudioObjectPropertyScopeInput;
+    let devices = list(id, kAudioProcessPropertyDevices, scope).unwrap_or_default();
+    Process {
+        pid: read(id, kAudioProcessPropertyPID),
+        records: read::<u32>(id, kAudioProcessPropertyIsRunningInput) == Some(1),
+        devices: devices.into_iter().filter_map(name).collect(),
+    }
 }
 
 fn address(selector: u32, scope: u32) -> AudioObjectPropertyAddress {
@@ -105,3 +123,6 @@ fn name(device: AudioObjectID) -> Option<String> {
     let text = unsafe { CFRetained::from_raw(NonNull::new(text)?) };
     Some(text.to_string())
 }
+
+#[cfg(test)]
+mod tests;

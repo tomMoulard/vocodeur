@@ -41,9 +41,13 @@ fmt-check: ## Make sure that the code is formatted
 lint: ## Run clippy, warnings are errors
 	cargo clippy --all-targets -- -D warnings
 
-test: ## Run the tests and report the coverage
+# Test code always runs, so counting it would make the number look better than it is.
+TEST_FILES := (tests|testing)\.rs$$|/tests/
+MIN_COVERAGE := 95
+
+test: ## Run the tests, fail below 95% line coverage
 	@command -v cargo-llvm-cov >/dev/null || { echo "Install the coverage tool: brew install cargo-llvm-cov llvm"; exit 1; }
-	cargo llvm-cov
+	cargo llvm-cov --ignore-filename-regex '$(TEST_FILES)' --fail-under-lines $(MIN_COVERAGE)
 
 fmt: ## Format the code
 	cargo fmt

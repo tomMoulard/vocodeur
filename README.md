@@ -89,7 +89,8 @@ To start Vocodeur when you log in, set `start_at_login = true` in the `[app]` se
 | `src/audio.rs`  | Devices and streams                                                 |
 | `src/usage.rs`  | Finds who records the virtual microphone                            |
 | `src/login.rs`  | Start at login                                                      |
-| `src/app.rs`    | Menu bar icon and keyboard shortcuts                                |
+| `src/controller.rs`| Decisions: active effects, open devices, menu content               |
+| `src/app.rs`    | Connects the controller to macOS: icon, menu, keys                  |
 | `src/config.rs` | Configuration structure and validation                              |
 
-Before a commit, run `make check`. It also reports the test coverage, which needs `brew install cargo-llvm-cov llvm`. To see all the targets, run `make`.
+Before a commit, run `make check`. It fails if the tests cover less than 95% of the lines. This needs `brew install cargo-llvm-cov llvm`. To see all the targets, run `make`.

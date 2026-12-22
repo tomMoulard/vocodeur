@@ -12,6 +12,7 @@ objc2-core-audio = { version = "0.3.2", default-features = false, features = ["s
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
 rtrb = "0.4.1"
 serde = { version = "1.0.230", features = ["derive"] }
+signal-hook = "0.4.6"
 symphonia = { version = "0.6.1", features = ["mp3", "aac", "isomp4", "alac"] }
 tao = "0.38.0"
 toml = "1.2.3"
@@ -23,3 +24,6 @@ opt-level = 2
 
 [profile.release]
 lto = "thin"
+
+[dev-dependencies]
+cpal = { version = "0.18.2", features = ["custom"] }
