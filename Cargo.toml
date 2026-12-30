@@ -20,7 +20,7 @@ signal-hook = "0.4.6"
 symphonia = { version = "0.6.1", features = ["mp3", "aac", "isomp4", "alac"] }
 tao = "0.38.0"
 toml = "1.2.3"
-tray-icon = "0.28.0"
+tray-icon = "0.29.0"
 
 # The audio callback has a deadline of a few milliseconds, so debug builds are optimized too.
 [profile.dev]
